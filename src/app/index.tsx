@@ -3,11 +3,12 @@ import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { Pressable, ScrollView, TextInput, View } from 'react-native';
 import { GodPurchaseDialog } from '../components/GodPurchase';
-import { Button, Card, Dialog, IconButton, Progress, Screen, T } from '../components/ui';
+import { Button, Card, Dialog, IconButton, Progress, Screen, T, ThemeToggle } from '../components/ui';
 import {
   allSetsCleared,
   canStartNextSet,
   GOD_LEVEL,
+  godName,
   godPrice,
   isGameUnlocked,
   isDone,
@@ -18,6 +19,8 @@ import {
   LEVELS,
   puzzleKey,
   rankFor,
+  realmName,
+  REALMS,
   SET_COUNT,
   totalPoints,
 } from '../state/rules';
@@ -32,7 +35,8 @@ export default function Home() {
   const rank = rankFor(points);
   const [buyOpen, setBuyOpen] = useState(false);
   const [lockedMsg, setLockedMsg] = useState<string | null>(null);
-  const [nextOpen, setNextOpen] = useState(false);
+  const [travelTo, setTravelTo] = useState<number | null>(null); // realm being travelled to
+  const [travelOpen, setTravelOpen] = useState(false);
 
   // the next puzzle to play in this set: first unlocked, unfinished game (GOD only if owned)
   const next = (() => {
@@ -67,6 +71,7 @@ export default function Home() {
           <T v="title">Ascend</T>
         </View>
         <View style={{ flexDirection: 'row' }}>
+          <ThemeToggle />
           <IconButton icon="podium-outline" label="Stats and ranking" onPress={() => router.push('/stats')} />
           <IconButton icon="settings-outline" label="Settings" onPress={() => router.push('/settings')} />
         </View>
@@ -94,7 +99,7 @@ export default function Home() {
       {everything ? (
         <View>
           <T v="label" style={{ marginBottom: 8 }}>
-            All sets unlocked
+            Every realm is open
           </T>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
             {Array.from({ length: SET_COUNT }, (_, s) => (
@@ -102,7 +107,7 @@ export default function Home() {
                 key={s}
                 onPress={() => setViewSet(s)}
                 accessibilityRole="button"
-                accessibilityLabel={`Set ${s + 1}`}
+                accessibilityLabel={realmName(s)}
                 style={{
                   paddingHorizontal: 14,
                   paddingVertical: 8,
@@ -110,16 +115,22 @@ export default function Home() {
                   backgroundColor: s === set ? c.accent : c.surfaceAlt,
                 }}
               >
-                <T style={{ color: s === set ? c.accentText : c.text, fontWeight: '600' }}>Set {s + 1}</T>
+                <T style={{ color: s === set ? c.accentText : c.text, fontWeight: '600' }}>{realmName(s)}</T>
               </Pressable>
             ))}
           </ScrollView>
         </View>
       ) : null}
 
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <T v="h2">Set {set + 1}</T>
-        <View style={{ flexDirection: 'row', gap: 5 }} accessibilityLabel={`Set ${set + 1} of ${SET_COUNT}`}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', gap: 12 }}>
+        <View style={{ flex: 1 }}>
+          <T v="label">Realm</T>
+          <T v="title" style={{ fontSize: 26 }}>
+            {realmName(set)}
+          </T>
+          <T v="small">{REALMS[set]?.tagline}</T>
+        </View>
+        <View style={{ flexDirection: 'row', gap: 5, paddingBottom: 6 }} accessibilityLabel={`Realm ${set + 1} of ${SET_COUNT}`}>
           {Array.from({ length: SET_COUNT }, (_, s) => (
             <View
               key={s}
@@ -140,11 +151,24 @@ export default function Home() {
         const god = L.id === GOD_LEVEL;
         const owned = god && isGodPurchased(state.purchases, set);
         const tint = god ? c.gold : c.accent;
+        const left = L.games - done;
+        const nextName = L.id < GOD_LEVEL ? (L.id + 1 === GOD_LEVEL ? 'GOD LEVEL' : (LEVELS as readonly { name: string }[])[L.id].name) : null;
+        const status = !unlocked
+          ? `${L.games} puzzles · finish ${(LEVELS as readonly { name: string }[])[L.id - 2]?.name} to unlock`
+          : done === L.games
+            ? god
+              ? `${godName(set)} defeated`
+              : 'Complete'
+            : god
+              ? owned
+                ? `${godName(set)} · ${left} to go`
+                : `Face ${godName(set)} · ${L.games} puzzles`
+              : `${left} more to unlock ${nextName}`;
         return (
           <Card
             key={L.id}
             onPress={() => openLevel(L.id)}
-            accessibilityLabel={`${L.name} level, ${done} of ${L.games} done${unlocked ? '' : ', locked'}`}
+            accessibilityLabel={`${L.name} level, ${done} of ${L.games} done, ${status}${unlocked ? '' : ', locked'}`}
             style={[
               { opacity: unlocked ? 1 : 0.55 },
               god && { borderColor: c.gold, backgroundColor: unlocked ? c.goldSoft : c.surface },
@@ -174,20 +198,25 @@ export default function Home() {
                   <T style={{ fontWeight: '600', fontSize: 17, color: god ? c.gold : c.text }}>
                     {god ? 'GOD LEVEL' : L.name}
                   </T>
-                  {!unlocked ? (
-                    <Ionicons name="lock-closed" size={16} color={c.textMuted} />
-                  ) : god && !owned ? (
+                  {god && !owned ? (
                     <View style={{ backgroundColor: c.gold, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 2 }}>
                       <T style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>₹{godPrice(set)}</T>
                     </View>
                   ) : (
-                    <T v="small">
-                      {done}/{L.games}
-                    </T>
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                      {!unlocked ? <Ionicons name="lock-closed" size={14} color={c.textMuted} /> : null}
+                      <T v="small">
+                        {done}/{L.games}
+                      </T>
+                    </View>
                   )}
                 </View>
-                <T v="small" numberOfLines={1}>
-                  {L.blurb}
+                <T
+                  v="small"
+                  numberOfLines={1}
+                  style={unlocked && done < L.games ? { color: god ? c.gold : c.accent, fontWeight: '600' } : undefined}
+                >
+                  {status}
                 </T>
                 <Progress value={done / L.games} color={tint} />
               </View>
@@ -205,7 +234,15 @@ export default function Home() {
       ) : null}
 
       {!everything && canStartNextSet(state.results, state.currentSet) ? (
-        <Button label={`Start set ${state.currentSet + 2}`} kind="secondary" icon="arrow-forward" onPress={() => setNextOpen(true)} />
+        <Button
+          label={`Travel to ${realmName(state.currentSet + 1)}`}
+          kind="secondary"
+          icon="compass-outline"
+          onPress={() => {
+            setTravelTo(state.currentSet + 1);
+            setTravelOpen(true);
+          }}
+        />
       ) : null}
 
       <GodPurchaseDialog
@@ -225,21 +262,22 @@ export default function Home() {
         actions={[{ label: 'OK', onPress: () => setLockedMsg(null), kind: 'primary' }]}
       />
       <Dialog
-        visible={nextOpen}
-        title={`Move on to set ${state.currentSet + 2}?`}
-        message={`You will see one set at a time, so set ${state.currentSet + 1} will be hidden until you clear all ${SET_COUNT} sets. Then every set opens for replay. The new set's GOD level costs ₹${godPrice(state.currentSet + 1)}.`}
-        onClose={() => setNextOpen(false)}
+        visible={travelOpen}
+        title={`Travel to ${realmName(travelTo ?? 0)}?`}
+        message={`A new realm with ${LEVELS.reduce((a, L) => a + L.games, 0)} fresh puzzles. ${realmName((travelTo ?? 1) - 1)} rests until you have cleared all ${SET_COUNT} realms, then every realm opens for replay. Its GOD level, ${godName(travelTo ?? 0)}, costs ₹${godPrice(travelTo ?? 0)}.`}
+        onClose={() => setTravelOpen(false)}
         actions={[
           {
-            label: `Start set ${state.currentSet + 2}`,
+            label: `Travel to ${realmName(travelTo ?? 0)}`,
             kind: 'primary',
             onPress: () => {
-              setNextOpen(false);
-              update((s) => ({ ...s, currentSet: Math.min(SET_COUNT - 1, s.currentSet + 1) }));
-              setViewSet(state.currentSet + 1);
+              const target = travelTo ?? state.currentSet + 1;
+              setTravelOpen(false);
+              update((s) => ({ ...s, currentSet: Math.min(SET_COUNT - 1, Math.max(s.currentSet, target)) }));
+              setViewSet(target);
             },
           },
-          { label: 'Stay here', onPress: () => setNextOpen(false), kind: 'ghost' },
+          { label: 'Stay here', onPress: () => setTravelOpen(false), kind: 'ghost' },
         ]}
       />
 

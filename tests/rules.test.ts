@@ -15,6 +15,7 @@ import {
   pointsFor,
   puzzleKey,
   rankFor,
+  REALMS,
   recordResult,
   SET_COUNT,
   totalPoints,
@@ -98,4 +99,10 @@ test('time format', () => {
   assert.equal(formatTime(0), '0:00');
   assert.equal(formatTime(75), '1:15');
   assert.equal(formatTime(3725), '1:02:05');
+});
+
+test('every realm has a unique name and a unique GOD boss', () => {
+  assert.equal(REALMS.length, SET_COUNT);
+  assert.equal(new Set(REALMS.map((r) => r.name)).size, SET_COUNT);
+  assert.equal(new Set(REALMS.map((r) => r.god)).size, SET_COUNT);
 });

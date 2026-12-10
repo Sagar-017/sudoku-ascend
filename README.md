@@ -11,9 +11,11 @@ A minimalist, ad-free Sudoku app for Android and iPhone, built with Expo (React 
 
 ## How the game works
 
-- **10 sets**, each with **5 levels**: Calm (10 puzzles), Focus (8), Sharp (6), Master (5) and the **GOD LEVEL** (3). That is 32 puzzles per set, 320 in total.
+- **10 realms** (sets) with names instead of numbers: Dawn Garden, Misty Lake, Copper Canyon, Moonlit Library, Tidal Caves, Lantern Market, Glass Desert, Aurora Peaks, Ember Temple, Starfall Summit. Each realm's GOD level is a named final boss (The Thorn Crown, The Drowned Bell, …) with its own 3 unique puzzles.
+- Each realm has **5 levels**: Calm (10 puzzles), Focus (8), Sharp (6), Master (5) and the **GOD LEVEL** (3). That is 32 puzzles per set, 320 in total.
 - Puzzles inside a level open one after another; a level opens when the one before it is finished.
-- **One set at a time.** When levels 1 to 4 of a set are done, the player can start the next set. Once all 10 sets are cleared, every set opens for replay.
+- The home screen shows how many puzzles are left to unlock the next level; locked levels show their puzzle count with a lock.
+- **One realm at a time.** When levels 1 to 4 of a set are done, the player can start the next set. Once all 10 sets are cleared, every set opens for replay.
 - **GOD LEVEL is paid:** ₹100 in set 1, ₹10 in every later set. One-time purchases, restorable.
 - Using **Solve** finishes a puzzle with 0 points (so nobody gets stuck), and the next puzzle opens.
 
@@ -44,7 +46,7 @@ Ranks: Novice 0, Thinker 1,000, Solver 3,000, Strategist 7,000, Master 15,000, G
 
 ### Features
 
-Light, dark and auto theme · timer · pause (hides the board, also pauses when the app goes to the background) · reset · 3 hints per puzzle with a short explanation · Solve · notes (pencil marks) · undo · erase · wrong numbers shown in red · row, column, box and same-number highlighting · remaining count per number · saves unfinished games · stats per level · leaderboard and "solved by N players" (when the online service is switched on) · keyboard support on web · haptics.
+Light, dark and auto theme (plus a sun/moon button at the top right of every screen) · a subtle ring and wave effect when a number is right or a row, column or box is completed · timer · pause (hides the board, also pauses when the app goes to the background) · reset · 3 hints per puzzle with a short explanation · Solve · notes (pencil marks) · undo · erase · wrong numbers shown in red · row, column, box and same-number highlighting · remaining count per number · saves unfinished games · stats per level · leaderboard and "solved by N players" (when the online service is switched on) · keyboard support on web · haptics.
 
 ## Design research (what the market told us)
 

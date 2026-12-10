@@ -2,6 +2,7 @@ import React, { memo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { BOX_OF, COL_OF, ROW_OF } from '../engine/sudoku';
 import { useColors } from '../state/store';
+import { CelebrateLayer, type Celebration } from './Celebrate';
 
 interface Props {
   board: number[];
@@ -11,10 +12,11 @@ interface Props {
   wrong: Set<number>;
   highlightSame: boolean;
   flashCell: number | null;
+  celebrate?: Celebration | null;
   onSelect: (i: number) => void;
 }
 
-function BoardImpl({ board, givens, notes, selected, wrong, highlightSame, flashCell, onSelect }: Props) {
+function BoardImpl({ board, givens, notes, selected, wrong, highlightSame, flashCell, celebrate, onSelect }: Props) {
   const c = useColors();
   const [size, setSize] = useState(0);
   const cell = size / 9;
@@ -116,6 +118,7 @@ function BoardImpl({ board, givens, notes, selected, wrong, highlightSame, flash
           })}
         </View>
       )}
+      <CelebrateLayer c={celebrate ?? null} size={size} />
     </View>
   );
 }

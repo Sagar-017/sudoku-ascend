@@ -15,7 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useColors } from '../state/store';
+import { useColors, useStore } from '../state/store';
 
 export type IconName = React.ComponentProps<typeof Ionicons>['name'];
 
@@ -233,3 +233,16 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
   dialog: { width: '100%', maxWidth: 400, borderRadius: 22, padding: 22 },
 });
+
+/** Small sun/moon button that flips between light and dark at any time. */
+export function ThemeToggle() {
+  const { colors, update } = useStore();
+  const toDark = colors.mode === 'light';
+  return (
+    <IconButton
+      icon={toDark ? 'moon-outline' : 'sunny-outline'}
+      label={toDark ? 'Switch to dark mode' : 'Switch to light mode'}
+      onPress={() => update((s) => ({ ...s, themePref: toDark ? 'dark' : 'light' }))}
+    />
+  );
+}

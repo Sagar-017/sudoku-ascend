@@ -76,6 +76,11 @@ await cell(e0).click();
 await page.keyboard.press(String((sol0[e0] % 9) + 1));
 await text('mistakes 1').waitFor();
 await shot('04-mistake');
+// correct number -> celebration ring
+await page.keyboard.press(String(sol0[e0]));
+await page.waitForTimeout(120);
+await shot('04b-celebrate');
+await page.keyboard.press('Backspace');
 // erase then undo then erase
 await byLabel('Erase').click();
 await byLabel('Undo').click();
@@ -92,7 +97,7 @@ await byLabel('Notes on').click();
 
 // hint
 await byLabel('Hint').click();
-await text('Hint:').waitFor();
+await text('Hint 1 of 3').waitFor();
 await shot('06-hint');
 log('hint ok');
 
@@ -118,7 +123,7 @@ log('solve by hand ok:', await text('points').textContent());
 await btn('Next puzzle').click();
 await text('Calm · 2/10').waitFor();
 await byLabel('Solve').click();
-await text('Show the solution?').waitFor();
+await text('Let the app solve it?').waitFor();
 await btn('Show solution').click();
 await text('Solution shown').waitFor();
 await shot('09-revealed');
@@ -183,11 +188,11 @@ await shot('17-god-game');
 log('GOD purchase ok');
 
 await page.goto(BASE + '/');
-await text('Start set 2').click();
-await text('Move on to set 2?').waitFor();
+await btn('Travel to Misty Lake').click();
+await text('Travel to Misty Lake?').waitFor();
 await shot('18-next-set');
-await page.getByRole('button', { name: 'Start set 2' }).last().click();
-await text('Set 2').waitFor();
+await page.getByRole('button', { name: 'Travel to Misty Lake' }).filter({ visible: true }).last().click();
+await text('Misty Lake').waitFor();
 await text('₹10').waitFor().catch(() => {});
 await shot('19-set2');
 log('next set ok');
@@ -202,8 +207,8 @@ await page.evaluate(() => {
   localStorage.setItem('ascend.v1', JSON.stringify(s));
 });
 await page.goto(BASE + '/');
-await text('All sets unlocked').waitFor();
-await page.getByLabel('Set 4', { exact: true }).click();
+await text('Every realm is open').waitFor();
+await page.getByLabel('Moonlit Library', { exact: true }).click();
 await page.getByLabel(/Calm level/).first().click();
 await page.waitForURL(/level\/3\/1/);
 await shot('20-all-sets');

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
 import { buyGodLevel, PURCHASE_MODE } from '../services/purchases';
-import { godPrice, godProductId } from '../state/rules';
+import { godName, godPrice, godProductId, realmName } from '../state/rules';
 import { useStore } from '../state/store';
 import { Dialog, T, tap } from './ui';
 
@@ -43,8 +43,8 @@ export function GodPurchaseDialog({
       title={`Unlock GOD level · ₹${price}`}
       message={
         set === 0
-          ? 'Three of the hardest Sudoku puzzles we could find. They need techniques beyond the textbook. One-time purchase, yours forever.'
-          : `Three new GOD puzzles for set ${set + 1}. One-time purchase of ₹${price}.`
+          ? `${godName(set)} guards ${realmName(set)}: three of the hardest Sudoku puzzles we could find, beyond every textbook technique. One-time purchase, yours forever.`
+          : `${godName(set)} guards ${realmName(set)} with three brand-new GOD puzzles, different from every other realm. One-time purchase of ₹${price}.`
       }
       actions={[
         { label: busy ? 'Please wait…' : `Unlock for ₹${price}`, onPress: buy, kind: 'gold' },

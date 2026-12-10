@@ -3,13 +3,15 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { AppState, Platform, Pressable, Text, View } from 'react-native';
 import { Board } from '../../../../components/Board';
-import { Button, Dialog, IconButton, Screen, T, tap, type IconName } from '../../../../components/ui';
+import type { Celebration } from '../../../../components/Celebrate';
+import { Button, Dialog, IconButton, Screen, T, tap, ThemeToggle, type IconName } from '../../../../components/ui';
 import { getPuzzle } from '../../../../data/puzzles';
-import { findHint, parse, PEERS, solve, type Grid } from '../../../../engine/sudoku';
+import { BOX_OF, COL_OF, findHint, parse, PEERS, ROW_OF, solve, UNITS, type Grid } from '../../../../engine/sudoku';
 import { reportSolve, solvedByCount } from '../../../../services/backend';
 import {
   formatTime,
   GOD_LEVEL,
+  godName,
   HINTS_PER_GAME,
   isGameUnlocked,
   isGodPurchased,
@@ -17,6 +19,7 @@ import {
   LEVELS,
   pointsFor,
   puzzleKey,
+  realmName,
   solvedCount,
   totalPoints,
 } from '../../../../state/rules';
@@ -81,6 +84,7 @@ function Game({ set, level, game, raw }: { set: number; level: number; game: num
   const [flashCell, setFlashCell] = useState<number | null>(null);
   const [confirm, setConfirm] = useState<null | 'reset' | 'solve'>(null);
   const [solvedBy, setSolvedBy] = useState<number | null>(null);
+  const [celebrate, setCelebrate] = useState<Celebration | null>(null);
 
 
   // ---- timer -------------------------------------------------------------
@@ -199,11 +203,19 @@ function Game({ set, level, game, raw }: { set: number; level: number; game: num
     if (d !== solution[i]) {
       setMistakes((m) => m + 1);
       tap('error');
-    } else if (state.autoRemoveNotes) {
-      const n = notes.slice();
-      n[i] = 0;
-      for (const p of PEERS[i]) n[p] &= ~(1 << (d - 1));
-      setNotes(n);
+    } else {
+      // reward the correct number; rows, columns and boxes it completes get a wave
+      const units = [UNITS[ROW_OF[i]], UNITS[9 + COL_OF[i]], UNITS[18 + BOX_OF[i]]].filter((u) =>
+        u.every((k) => b[k] === solution[k]),
+      );
+      setCelebrate({ id: Date.now(), cell: i, units });
+      if (units.length) tap('success');
+      if (state.autoRemoveNotes) {
+        const n = notes.slice();
+        n[i] = 0;
+        for (const p of PEERS[i]) n[p] &= ~(1 << (d - 1));
+        setNotes(n);
+      }
     }
     setBoard(b);
     checkDone(b);
@@ -249,7 +261,7 @@ function Game({ set, level, game, raw }: { set: number; level: number; game: num
     setSelected(h.cell);
     setFlashCell(h.cell);
     setTimeout(() => setFlashCell(null), 1200);
-    setHintText(`Hint: ${h.reason}`);
+    setHintText(`Hint ${hintsUsed + 1} of ${HINTS_PER_GAME} (−15% points): ${h.reason}`);
     tap('medium');
     checkDone(b, hintsUsed + 1);
   };
@@ -324,20 +336,25 @@ function Game({ set, level, game, raw }: { set: number; level: number; game: num
     <Screen scroll style={{ gap: 12, paddingTop: 8 }}>
       {/* header */}
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <IconButton icon="chevron-back" label="Back" onPress={goHome} />
-        <View style={{ alignItems: 'center' }}>
+        <View style={{ width: 80 }}>
+          <IconButton icon="chevron-back" label="Back" onPress={goHome} />
+        </View>
+        <View style={{ alignItems: 'center', flex: 1 }}>
           <T style={{ fontWeight: '700', color: god ? c.gold : c.text }}>
             {god ? 'GOD' : L.name} · {game + 1}/{L.games}
           </T>
           <T v="small">
-            Set {set + 1} · mistakes {mistakes}
+            {god ? godName(set) : realmName(set)} · mistakes {mistakes}
           </T>
         </View>
-        {finished ? (
-          <View style={{ width: 40 }} />
-        ) : (
-          <IconButton icon={paused ? 'play' : 'pause'} label={paused ? 'Resume' : 'Pause'} onPress={() => setPaused((p) => !p)} />
-        )}
+        <View style={{ flexDirection: 'row' }}>
+          <ThemeToggle />
+          {finished ? (
+            <View style={{ width: 40 }} />
+          ) : (
+            <IconButton icon={paused ? 'play' : 'pause'} label={paused ? 'Resume' : 'Pause'} onPress={() => setPaused((p) => !p)} />
+          )}
+        </View>
       </View>
 
       {/* timer row */}
@@ -357,6 +374,7 @@ function Game({ set, level, game, raw }: { set: number; level: number; game: num
           wrong={wrong}
           highlightSame={state.highlightSame}
           flashCell={flashCell}
+          celebrate={celebrate}
           onSelect={(i) => !finished && !paused && setSelected(i)}
         />
         {paused && !finished ? (
@@ -398,11 +416,13 @@ function Game({ set, level, game, raw }: { set: number; level: number; game: num
       {finished ? (
         <View style={{ gap: 10, alignItems: 'stretch' }}>
           <View style={{ alignItems: 'center', gap: 4 }}>
-            <T v="h2">{finished.revealed ? 'Solution shown' : god ? 'Godlike.' : 'Solved!'}</T>
+            <T v="h2">{finished.revealed ? 'Solution shown' : god ? `${godName(set)} falls. Godlike.` : 'Solved!'}</T>
             <T v="muted" style={{ textAlign: 'center' }}>
               {finished.revealed
-                ? 'No points this time. The next puzzle is open.'
-                : `${formatTime(finished.seconds)} · ${finished.points} points · ${hintsUsed} hints · ${mistakes} mistakes`}
+                ? 'Solve was used, so this puzzle gives no points. The next puzzle is open.'
+                : `${formatTime(finished.seconds)} · ${finished.points} points` +
+                  (hintsUsed ? ` · ${hintsUsed} ${hintsUsed === 1 ? 'hint' : 'hints'} (−${hintsUsed * 15}%)` : ' · no hints') +
+                  ` · ${mistakes} ${mistakes === 1 ? 'mistake' : 'mistakes'}`}
             </T>
           </View>
           {nextTarget ? (
@@ -483,6 +503,9 @@ function Game({ set, level, game, raw }: { set: number; level: number; game: num
             <Button label="Reset" kind="ghost" icon="refresh" onPress={() => setConfirm('reset')} />
             <Button label="Solve" kind="ghost" icon="sparkles-outline" onPress={() => setConfirm('solve')} />
           </View>
+          <T v="small" style={{ textAlign: 'center', marginTop: -8 }}>
+            {"Each hint costs 15% of this puzzle's points. Solve gives no points."}
+          </T>
         </>
       )}
 
@@ -498,8 +521,8 @@ function Game({ set, level, game, raw }: { set: number; level: number; game: num
       />
       <Dialog
         visible={confirm === 'solve'}
-        title="Show the solution?"
-        message="The whole board will be filled in. You get 0 points for this puzzle, but the next one opens."
+        title="Let the app solve it?"
+        message="Solve is the biggest help, so you will get no points for this puzzle. The whole board is filled in and the next puzzle still opens."
         onClose={() => setConfirm(null)}
         actions={[
           { label: 'Show solution', kind: 'primary', onPress: doSolve },

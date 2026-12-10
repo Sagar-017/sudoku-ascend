@@ -10,6 +10,25 @@ export const LEVELS = [
   { id: 5, name: 'GOD', games: 3, base: 1500, parSeconds: 40 * 60, blurb: 'Beyond the textbook. The hardest puzzles we could find.' },
 ] as const;
 export const GOD_LEVEL = 5;
+
+/**
+ * Each set is a "realm" with its own name, and its GOD level is a named final
+ * boss, so every realm's GOD level feels different (the puzzles are all unique too).
+ */
+export const REALMS = [
+  { name: 'Dawn Garden', god: 'The Thorn Crown', tagline: 'Where every journey begins.' },
+  { name: 'Misty Lake', god: 'The Drowned Bell', tagline: 'Calm water, hidden depths.' },
+  { name: 'Copper Canyon', god: 'The Dust Titan', tagline: 'Echoes between red walls.' },
+  { name: 'Moonlit Library', god: 'The Silent Archivist', tagline: 'Every answer is written somewhere.' },
+  { name: 'Tidal Caves', god: 'The Leviathan', tagline: 'The sea keeps its secrets.' },
+  { name: 'Lantern Market', god: 'The Night Merchant', tagline: 'Bargains glow after dark.' },
+  { name: 'Glass Desert', god: 'The Mirage King', tagline: 'Not everything you see is true.' },
+  { name: 'Aurora Peaks', god: 'The Frost Oracle', tagline: 'Thin air, clear minds.' },
+  { name: 'Ember Temple', god: 'The Phoenix Heart', tagline: 'Burn bright, rise again.' },
+  { name: 'Starfall Summit', god: 'The Last Star', tagline: 'The top of the world.' },
+] as const;
+export const realmName = (set: number) => REALMS[set]?.name ?? `Realm ${set + 1}`;
+export const godName = (set: number) => REALMS[set]?.god ?? 'GOD';
 export const HINTS_PER_GAME = 3;
 
 /**

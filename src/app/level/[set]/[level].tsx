@@ -2,16 +2,18 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React from 'react';
 import { View } from 'react-native';
-import { Button, Card, IconButton, Screen, T } from '../../../components/ui';
+import { Button, Card, IconButton, Screen, T, ThemeToggle } from '../../../components/ui';
 import {
   formatTime,
   GOD_LEVEL,
+  godName,
   isGameUnlocked,
   isGodPurchased,
   isLevelUnlocked,
   isSetOpen,
   LEVELS,
   puzzleKey,
+  realmName,
 } from '../../../state/rules';
 import { useStore } from '../../../state/store';
 
@@ -46,12 +48,20 @@ export default function LevelScreen() {
     <Screen>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: -8 }}>
         <IconButton icon="chevron-back" label="Back" onPress={goBack} />
-        <T v="label">Set {set + 1}</T>
+        <T v="label" style={{ flex: 1 }}>
+          {realmName(set)}
+        </T>
+        <ThemeToggle />
       </View>
       <View>
         <T v="title" style={god ? { color: c.gold } : undefined}>
           {god ? 'GOD LEVEL' : L.name}
         </T>
+        {god ? (
+          <T v="h2" style={{ color: c.gold, marginTop: 2 }}>
+            {godName(set)}
+          </T>
+        ) : null}
         <T v="muted" style={{ marginTop: 4 }}>
           {L.blurb}
         </T>

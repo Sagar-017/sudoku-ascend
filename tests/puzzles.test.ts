@@ -108,3 +108,8 @@ test('a famous very hard puzzle is out of reach of the technique grader', () => 
   assert.equal(countSolutions(p, 2).count, 1);
   assert.equal(grade(p, 4).solved, false);
 });
+
+test('each realm has its own GOD puzzles', () => {
+  const gods = data.sets.flatMap((s) => s[4]);
+  assert.equal(new Set(gods).size, gods.length);
+});
