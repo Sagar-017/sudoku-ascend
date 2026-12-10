@@ -52,7 +52,8 @@ interface Store {
   colors: Palette;
   update: (fn: (s: PersistedState) => PersistedState) => void;
   finishPuzzle: (key: PuzzleKey, outcome: { seconds: number; points: number; revealed: boolean }) => void;
-  saveGame: (key: PuzzleKey, g: SavedGame | null) => void;
+  /** `immediate` also writes to storage right now (used when the app or page is closing). */
+  saveGame: (key: PuzzleKey, g: SavedGame | null, immediate?: boolean) => void;
   resetAll: () => void;
 }
 
@@ -63,6 +64,10 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersistedState>(initial);
   const scheme = useColorScheme();
   const writeChain = useRef<Promise<void>>(Promise.resolve());
+  const stateRef = useRef(state);
+  useEffect(() => {
+    stateRef.current = state;
+  }, [state]);
 
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
@@ -96,13 +101,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const saveGame: Store['saveGame'] = useCallback((key, g) => {
-    setState((s) => {
-      const saved = { ...s.saved };
+  const saveGame: Store['saveGame'] = useCallback((key, g, immediate) => {
+    const apply = (st: PersistedState): PersistedState => {
+      const saved = { ...st.saved };
       if (g) saved[key] = g;
       else delete saved[key];
-      return { ...s, saved };
-    });
+      return { ...st, saved };
+    };
+    if (immediate) {
+      // React may not get to re-render before the app or tab closes, so write now
+      const next = apply(stateRef.current);
+      stateRef.current = next;
+      AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+    }
+    setState(apply);
   }, []);
 
   const resetAll = useCallback(() => {

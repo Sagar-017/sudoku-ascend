@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, Text, View } from 'react-native';
 import { Board } from '../../../../components/Board';
 import type { Celebration } from '../../../../components/Celebrate';
@@ -78,7 +78,8 @@ function Game({ set, level, game, raw }: { set: number; level: number; game: num
   const [hintsUsed, setHintsUsed] = useState(saved?.hintsUsed ?? 0);
   const [mistakes, setMistakes] = useState(saved?.mistakes ?? 0);
   const [elapsed, setElapsed] = useState(saved?.elapsed ?? 0);
-  const [paused, setPaused] = useState(false);
+  // a game you come back to opens paused, at the time you left it
+  const [paused, setPaused] = useState((saved?.elapsed ?? 0) > 0);
   const [finished, setFinished] = useState<null | { revealed: boolean; points: number; seconds: number }>(null);
   const [hintText, setHintText] = useState<string | null>(null);
   const [flashCell, setFlashCell] = useState<number | null>(null);
@@ -94,28 +95,43 @@ function Game({ set, level, game, raw }: { set: number; level: number; game: num
     return () => clearInterval(id);
   }, [paused, finished]);
 
-  // pause automatically when the app goes to the background
+  // ---- persistence of an unfinished game ---------------------------------
+  const persist = useCallback((immediate = false) => {
+    if (finished) return;
+    const touched = elapsed > 0 || board.some((v, i) => v !== puzzle[i]) || notes.some((n) => n) || hintsUsed > 0;
+    saveGame(key, touched ? { board, notes, elapsed, hintsUsed, mistakes } : null, immediate);
+  }, [board, notes, hintsUsed, mistakes, finished, key, puzzle, saveGame, elapsed]);
+
+  // Pause automatically when the app goes to the background.
+  // Always keep the latest save function at hand, so leaving the screen (back
+  // button, swipe, Android back) or closing the app saves the exact time.
+  const persistRef = useRef(persist);
+  useEffect(() => {
+    persistRef.current = persist;
+  }, [persist]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
-      if (s !== 'active') setPaused(true);
+      if (s !== 'active') {
+        setPaused(true);
+        persistRef.current(true);
+      }
     });
-    return () => sub.remove();
+    const onHide = () => persistRef.current(true);
+    if (Platform.OS === 'web' && typeof window !== 'undefined') window.addEventListener('pagehide', onHide);
+    return () => {
+      sub.remove();
+      if (Platform.OS === 'web' && typeof window !== 'undefined') window.removeEventListener('pagehide', onHide);
+      persistRef.current(true); // screen is closing: save time and board
+    };
   }, []);
-
-  // ---- persistence of an unfinished game ---------------------------------
-  const persist = useCallback(() => {
-    if (finished) return;
-    const touched = board.some((v, i) => v !== puzzle[i]) || notes.some((n) => n) || hintsUsed > 0;
-    saveGame(key, touched ? { board, notes, elapsed: elapsed, hintsUsed, mistakes } : null);
-  }, [board, notes, hintsUsed, mistakes, finished, key, puzzle, saveGame, elapsed]);
 
   useEffect(() => {
     persist();
   }, [board, notes, hintsUsed, paused]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // save elapsed time every 10 seconds too
+  // save the running time every 5 seconds as a safety net (e.g. if the app is killed)
   useEffect(() => {
-    if (elapsed > 0 && elapsed % 10 === 0) persist();
+    if (elapsed > 0 && elapsed % 5 === 0) persist();
   }, [elapsed]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ---- online "solved by" count ------------------------------------------
@@ -320,6 +336,7 @@ function Game({ set, level, game, raw }: { set: number; level: number; game: num
   })();
 
   const goHome = () => {
+    setPaused(true);
     persist();
     if (router.canGoBack()) router.back();
     else router.replace('/');
@@ -395,7 +412,7 @@ function Game({ set, level, game, raw }: { set: number; level: number; game: num
             }}
           >
             <Ionicons name="pause-circle-outline" size={56} color={c.accent} />
-            <T v="h2">Paused</T>
+            <T v="h2">Paused at {formatTime(elapsed)}</T>
             <T v="muted">Tap to resume</T>
           </Pressable>
         ) : null}

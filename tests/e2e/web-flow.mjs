@@ -157,6 +157,37 @@ await cell(empties[3] ?? 10).click();
 await shot('13-game-dark');
 log('dark mode ok');
 
+// timer: pause stops it, back button and closing the page keep the exact time
+{
+  const timeNow = async () => (await page.getByLabel(/^Time /).filter({ visible: true }).first().getAttribute('aria-label')).slice(5);
+  await page.goto(BASE + '/');
+  await page.getByRole('button', { name: /Play Calm|Resume puzzle/ }).filter({ visible: true }).first().click();
+  await page.waitForTimeout(3200);
+  await byLabel('Pause').click();
+  const t1 = await timeNow();
+  await page.waitForTimeout(2500);
+  if ((await timeNow()) !== t1) throw new Error('timer kept running while paused');
+  await text('Tap to resume').click();
+  await page.waitForTimeout(2200);
+  await byLabel('Back').click();
+  await text('Resume puzzle').waitFor();
+  await page.waitForTimeout(2000);
+  await btn('Resume puzzle').click();
+  await text('Paused at').waitFor();
+  const t2 = await timeNow();
+  if (t2 === '0:00' || t2 < t1) throw new Error('time lost after back: ' + t2);
+  await page.waitForTimeout(1500);
+  if ((await timeNow()) !== t2) throw new Error('timer ran while away');
+  await text('Tap to resume').click();
+  await page.waitForTimeout(2200);
+  const t3 = await timeNow();
+  await page.reload();
+  await text('Paused at').waitFor();
+  const t4 = await timeNow();
+  if (t4 !== t3) throw new Error(`time after closing page ${t4}, expected ${t3}`);
+  log('timer pause/back/close ok', t1, t2, t3, t4);
+}
+
 // direct link to a locked puzzle is blocked
 await page.goto(BASE + '/play/0/3/0');
 await text('This puzzle is locked').waitFor();
