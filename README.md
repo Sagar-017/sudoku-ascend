@@ -87,6 +87,7 @@ src/services/       online stats (Supabase, optional) and purchases
 src/data/           the 320 generated puzzles
 supabase/schema.sql database for the online leaderboard
 docs/RELEASE.md     testing on iPhone, store release, costs
+docs/WEB_APP.md     home screen app (PWA) for iPhone without the App Store
 ```
 
 ## Status

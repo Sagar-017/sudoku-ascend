@@ -35,7 +35,8 @@
     "typecheck": "tsc --noEmit",
     "test": "node --no-warnings --experimental-strip-types --test tests/*.test.ts",
     "generate": "node --no-warnings --experimental-strip-types scripts/generate.ts",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "build:web": "node scripts/build-web.mjs"
   },
   "private": true
 }

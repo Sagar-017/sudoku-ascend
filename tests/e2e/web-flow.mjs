@@ -9,7 +9,7 @@ const { chromium } = require(execSync('npm root -g').toString().trim() + '/playw
 const SHOTS = new URL('./shots/', import.meta.url).pathname;
 mkdirSync(SHOTS, { recursive: true });
 
-const BASE = 'http://localhost:8099';
+const BASE = process.env.BASE || 'http://localhost:8099';
 const data = JSON.parse(readFileSync(new URL('../../src/data/puzzles.json', import.meta.url), 'utf8'));
 const errors = [];
 const log = (...a) => console.log('•', ...a);
