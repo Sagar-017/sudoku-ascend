@@ -4,11 +4,10 @@
 # (GitHub Pages is free for public repos; private repos need a paid plan.)
 name: Web app (GitHub Pages)
 
+# Manual for now (Actions tab -> Run workflow). To publish on every push to main,
+# add:  push: { branches: [main], paths-ignore: ['docs/**', '**.md'] }
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths-ignore: ['docs/**', '**.md']
 
 permissions:
   contents: read
